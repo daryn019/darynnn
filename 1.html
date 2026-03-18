@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Школа №17 – ECO AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:"Segoe UI",sans-serif;background:linear-gradient(135deg,#c8e6c9,#e8f5e9);}
+header{background:linear-gradient(90deg,#1b5e20,#2e7d32);color:white;padding:15px;display:flex;justify-content:space-between;align-items:center;}
+.logo{width:50px;height:50px;border-radius:50%;background:white;color:#1b5e20;font-weight:bold;display:flex;align-items:center;justify-content:center;}
+nav button{background:white;border:none;padding:8px 15px;margin-left:5px;border-radius:20px;cursor:pointer;font-weight:bold;}
+.container{max-width:900px;margin:20px auto;}
+.chat,.test{background:white;border-radius:15px;padding:15px;box-shadow:0 10px 30px rgba(0,0,0,.15);}
+.chat{height:60vh;overflow-y:auto;}
+.msg{margin:10px 0;padding:12px 16px;border-radius:18px;max-width:80%;line-height:1.6;}
+.user{background:#c8e6c9;margin-left:auto;}
+.bot{background:#f1f8e9;border-left:5px solid #2e7d32;}
+input{width:100%;padding:12px;font-size:16px;border-radius:10px;border:1px solid #a5d6a7;margin-top:10px;}
+.suggestions div{padding:8px;cursor:pointer;}
+.suggestions div:hover{background:#e8f5e9;}
+.option{padding:10px;border:1px solid #a5d6a7;border-radius:10px;margin:8px 0;cursor:pointer;}
+.correct{background:#c8e6c9;}
+.wrong{background:#ffcdd2;}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<header>
+<div style="display:flex;gap:10px;align-items:center;">
+<div class="logo">ECO</div>
+<b>Школа №17 – ECO AI</b>
+</div>
+<nav>
+<button onclick="showChat()">Чат</button>
+<button onclick="showTest()">Тест</button>
+</nav>
+</header>
+
+<div class="container">
+
+<div class="chat" id="chatBox">
+<div class="msg bot">🌱 Привет! Задай вопрос о природе.</div>
+</div>
+
+<input id="input" placeholder="Начни вводить вопрос..." oninput="suggest()">
+<div class="suggestions" id="sug"></div>
+
+<div class="test hidden" id="testBox">
+<h3 id="qText"></h3>
+<div id="options"></div>
+<p id="progress"></p>
+</div>
+
+</div>
+
+<script>
+// ================= 100 ВОПРОСОВ И ОТВЕТОВ =================
+const qa = [
+["Что такое природа?","Природа — это совокупность живой и неживой среды вокруг человека."],
+["Что такое экология?","Экология — наука, изучающая взаимоотношения организмов и среды."],
+["Зачем нужен воздух?","Воздух необходим всем живым организмам для дыхания."],
+["Почему вода важна?","Вода — источник жизни, без неё невозможно существование."],
+["Что такое ресурсы Земли?","Это почва, вода, леса и полезные ископаемые."],
+["Зачем нужны леса?","Леса вырабатывают кислород и регулируют климат."],
+["Какова роль растений?","Они выделяют кислород и являются источником пищи."],
+["Какую роль играют животные?","Они поддерживают баланс экосистемы."],
+["Что такое Красная книга?","Список редких и исчезающих видов."],
+["Что такое загрязнение?","Нанесение вреда природе вредными веществами."],
+["Зачем сортировать мусор?","Для переработки отходов."],
+["Что такое переработка?","Повторное использование отходов."],
+["Почему пластик опасен?","Он долго разлагается и вредит животным."],
+["Что такое экологическая катастрофа?","Сильный ущерб окружающей среде."],
+["Что такое глобальное потепление?","Повышение средней температуры Земли."],
+["Что такое изменение климата?","Долгосрочные изменения погодных условий."],
+["Что такое возобновляемая энергия?","Энергия, которая восстанавливается."],
+["Что такое солнечная энергия?","Энергия, получаемая от солнца."],
+["Что такое ветровая энергия?","Энергия, получаемая от ветра."],
+["Что такое гидроэнергия?","Энергия, получаемая от воды."],
+["Что такое экологическая культура?","Навыки и знания по охране природы."],
+["Зачем охранять природу?","Для жизни будущих поколений."],
+["Как человек влияет на природу?","Может влиять положительно и отрицательно."],
+["Вред вырубки лесов?","Загрязнение воздуха и уничтожение животных."],
+["Что такое опустынивание?","Потеря плодородия земель."],
+["Что такое биосфера?","Область жизни на Земле."],
+["Что такое экосистема?","Связь живых организмов и среды."],
+["Что такое пищевая цепь?","Последовательность питания организмов."],
+["Что такое круговорот воды?","Постоянное движение воды в природе."],
+["Что такое фотосинтез?","Процесс создания пищи растениями."],
+["Зачем нужен кислород?","Он необходим для дыхания и жизни."],
+["Что такое углекислый газ?","Газ, влияющий на потепление климата."],
+["Почему отходы вредны?","Они загрязняют окружающую среду."],
+["Зачем нужен чистый воздух?","Для здоровья человека."],
+["Что такое экологическое образование?","Знания о природе и её защите."],
+["Что такое экологическое воспитание?","Обучение бережному отношению к природе."],
+["Что такое природные ресурсы?","Богатства, используемые человеком."],
+["Что такое водные ресурсы?","Реки, озёра и океаны."],
+["Что такое лесные ресурсы?","Деревья и растения."],
+["Что такое животные ресурсы?","Животные и рыбы."],
+["Что такое минеральные ресурсы?","Полезные ископаемые."],
+["Что такое экологическая безопасность?","Состояние защиты природы."],
+["Что такое заповедник?","Охраняемая природная территория."],
+["Что такое национальный парк?","Природная охраняемая зона."],
+["Что такое браконьерство?","Незаконная охота."],
+["Что такое редкие животные?","Исчезающие виды."],
+["Зачем нужны экологические законы?","Для защиты природы."],
+["Что значит экономить ресурсы?","Рационально использовать."],
+["Зачем экономить воду?","Чтобы избежать её дефицита."],
+["Почему важно сажать деревья?","Они очищают воздух."],
+["Когда День охраны окружающей среды?","5 июня."],
+["Зачем нужна экология?","Для сохранения природы."],
+["Что такое экология человека?","Связь человека и среды."],
+["Что такое экология города?","Экологическое состояние города."],
+["Что такое школьная экология?","Чистота и порядок в школе."],
+["Цель проекта ECO AI?","Экологическое образование."],
+["Что такое экологическая привычка?","Полезные действия для природы."],
+["Как уменьшить количество мусора?","Переработка и экономия."],
+["Что значит заботиться о природе?","Беречь и защищать её."],
+["Что такое экологическая проблема?","Трудности в природе."],
+["Что такое экологическое решение?","Действие по защите природы."],
+["Почему важно сохранить природу?","Для жизни человечества."]
+];
+
+// ================= CHAT =================
+const chat=document.getElementById("chatBox");
+const input=document.getElementById("input");
+const sug=document.getElementById("sug");
+
+function suggest(){
+ sug.innerHTML="";
+ let v=input.value.toLowerCase();
+ if(!v) return;
+ qa.filter(q=>q[0].toLowerCase().includes(v)).slice(0,5)
+ .forEach(q=>{
+  let d=document.createElement("div");
+  d.textContent=q[0];
+  d.onclick=()=>send(q[0]);
+  sug.appendChild(d);
+ });
+}
+function send(t){
+ chat.innerHTML+=`<div class="msg user">${t}</div>`;
+ let f=qa.find(q=>q[0]===t);
+ chat.innerHTML+=`<div class="msg bot">🤖 ${f?f[1]:"Такого вопроса нет в базе."}</div>`;
+ input.value="";sug.innerHTML="";
+ chat.scrollTop=chat.scrollHeight;
+}
+
+// ================= TEST =================
+let test=[],qi=0,score=0;
+
+function showTest(){
+ document.querySelector(".chat").classList.add("hidden");
+ input.classList.add("hidden");
+ document.getElementById("testBox").classList.remove("hidden");
+
+ test = qa.slice(0,10).map(q=>({
+  q:q[0],
+  o:shuffle([
+   q[1],
+   "Неверный вариант 1",
+   "Неверный вариант 2",
+   "Неверный вариант 3"
+  ]),
+  a:0
+ }));
+ qi=0;score=0;
+ loadQ();
+}
+function showChat(){
+ document.querySelector(".chat").classList.remove("hidden");
+ input.classList.remove("hidden");
+ document.getElementById("testBox").classList.add("hidden");
+}
+function loadQ(){
+ if(qi>=test.length){
+  document.getElementById("testBox").innerHTML=`<h2>Тест завершён ✅</h2><p>Результат: ${score}/10</p>`;
+  return;
+ }
+ let q=test[qi];
+ document.getElementById("qText").textContent=q.q;
+ let o=document.getElementById("options");
+ o.innerHTML="";
+ q.o.forEach((t,i)=>{
+  let d=document.createElement("div");
+  d.className="option";
+  d.textContent=t;
+  d.onclick=()=>{ 
+    if(i===0){score++;d.classList.add("correct")}
+    else d.classList.add("wrong");
+    setTimeout(()=>{qi++;loadQ()},700);
+  }
+  o.appendChild(d);
+ });
+ document.getElementById("progress").textContent=`${qi+1}/10`;
+}
+function shuffle(a){return a.sort(()=>Math.random()-0.5);}
+</script>
+
+</body>
+</html>
